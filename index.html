@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Zir iptv</title>
+<meta name="claude:search" content="Zir iptv هو مشغّل IPTV بتصميم أسود وأحمر مستوحى من نادي ميلان مع شريط بألوان العلم الإيطالي. يضيف المستخدم قائمة قنوات M3U برابط أو ملف أو نص، ثم يتصفح القنوات ويبحث ويفضّلها ويشغّل البث. يشبه تطبيقات مشغلات IPTV.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<style>
+:root{--bg:#0a0a0a;--card:#161616;--line:#2a2a2a;--red:#d8001a;--green:#009246;--white:#f4f4f4;--mute:#9a9a9a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--white);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;min-height:100vh}
+.tri{height:5px;background:linear-gradient(90deg,var(--green) 33.3%,var(--white) 33.3% 66.6%,var(--red) 66.6%)}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#1a0004,var(--bg))}
+.logo{direction:ltr;font-weight:900;font-size:26px;letter-spacing:1px}
+.logo b{color:var(--red)}.logo i{font-style:normal;color:var(--white);font-weight:300;margin-left:6px}
+.stripe{display:inline-block;width:22px;height:4px;vertical-align:middle;margin-left:8px;border-radius:2px;background:linear-gradient(90deg,var(--green) 33%,var(--white) 33% 66%,var(--red) 66%)}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--red);color:#fff;font-weight:700}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--white)}
+main{padding:12px 16px 40px;max-width:900px;margin:auto}
+#player{display:none;margin-bottom:12px;border:1px solid var(--red);border-radius:14px;overflow:hidden;background:#000}
+#player.on{display:block}
+video{width:100%;max-height:56vh;background:#000;display:block}
+.now{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-size:14px;gap:8px}
+#err{color:#ff6b6b;padding:0 12px 10px;font-size:13px;display:none}
+input[type=search],input[type=text],textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--white);font:inherit}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+.chip{flex:none;padding:7px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);color:var(--white);font-weight:500}
+.chip.on{background:var(--red);border-color:var(--red);font-weight:700}
+.list{display:grid;gap:8px}
+.ch{display:flex;align-items:center;gap:12px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;cursor:pointer;border-inline-start:4px solid var(--green)}
+.ch:nth-child(3n+2){border-inline-start-color:var(--white)}
+.ch:nth-child(3n){border-inline-start-color:var(--red)}
+.ch.cur{background:#2a0008;outline:1px solid var(--red)}
+.ch img,.ph{width:44px;height:44px;border-radius:8px;object-fit:contain;background:#000;flex:none}
+.ph{display:grid;place-items:center;color:var(--red);font-weight:900}
+.nm{flex:1;min-width:0}.nm div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{color:var(--mute)}
+.fav{background:none;padding:6px;font-size:22px;color:var(--mute)}.fav.on{color:var(--red)}
+.empty{text-align:center;color:var(--mute);padding:36px 10px;line-height:1.9}
+dialog{background:var(--card);color:var(--white);border:1px solid var(--red);border-radius:16px;width:min(92vw,520px);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+dialog h3{margin:0 0 10px}
+.row{display:flex;gap:8px;margin:8px 0}
+.row>*{flex:1}
+label.file{display:block;text-align:center;padding:10px;border:1px dashed var(--mute);border-radius:10px;cursor:pointer}
+.msg{color:var(--mute);font-size:13px;min-height:18px}
+.hd{margin:14px 0 6px;color:var(--mute);font-size:13px}
+#eplist{max-height:60vh;overflow-y:auto;display:grid;gap:8px}
+</style>
+</head>
+<body>
+<div class="tri"></div>
+<header>
+  <div class="logo"><b>ZIR</b><i>iptv</i><span class="stripe"></span></div>
+  <button id="add">+ قائمة</button>
+</header>
+<main>
+  <div id="player">
+    <video id="v" controls playsinline autoplay></video>
+    <div class="now"><span id="nowname"></span><button class="ghost" id="stop">إغلاق</button></div>
+    <div id="err"></div>
+  </div>
+  <div class="chips" id="tabs"></div>
+  <input type="search" id="q" placeholder="ابحث…">
+  <div class="chips" id="chips"></div>
+  <div class="list" id="list"></div>
+</main>
+
+<dialog id="dlg">
+  <h3>إضافة قائمة قنوات</h3>
+  <div class="hd">حساب Xtream Codes</div>
+  <input type="text" id="xs" dir="ltr" placeholder="http://server:port">
+  <div class="row"><input type="text" id="xu" dir="ltr" placeholder="اسم المستخدم"><input type="text" id="xp" dir="ltr" placeholder="كلمة المرور"></div>
+  <div class="row"><button id="xl">دخول</button></div>
+  <div class="hd">أو قائمة M3U</div>
+  <input type="text" id="url" dir="ltr" placeholder="https://example.com/list.m3u">
+  <div class="row"><button id="load">تحميل الرابط</button></div>
+  <label class="file">أو اختر ملف M3U من جهازك<input type="file" id="file" accept=".m3u,.m3u8,.txt" hidden></label>
+  <textarea id="paste" rows="4" dir="ltr" placeholder="أو الصق محتوى القائمة هنا" style="margin-top:8px"></textarea>
+  <div class="row"><button id="parse">قراءة النص</button><button class="ghost" id="close">إغلاق</button></div>
+  <div class="msg" id="msg"></div>
+</dialog>
+
+<dialog id="epdlg">
+  <h3 id="eptitle"></h3>
+  <div id="eplist"></div>
+  <div class="row"><button class="ghost" id="epclose">إغلاق</button></div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.7/hls.min.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+var chans=[],favs={},cat='all',tab='live',query='',cur=null,hls=null,xs=null;
+try{favs=JSON.parse(localStorage.getItem('zir-favs')||'{}')}catch(e){favs={}}
+try{var saved=JSON.parse(localStorage.getItem('zir-list')||'null');if(saved)chans=saved}catch(e){}
+function saveFavs(){try{localStorage.setItem('zir-favs',JSON.stringify(favs))}catch(e){}}
+function saveList(){try{localStorage.setItem('zir-list',JSON.stringify(chans))}catch(e){}}
+function parseM3U(t){
+  var out=[],lines=t.split(/\r?\n/),info=null;
+  for(var i=0;i<lines.length;i++){
+    var l=lines[i].trim();if(!l)continue;
+    if(l.indexOf('#EXTINF')===0){
+      var g=/group-title="([^"]*)"/.exec(l),lg=/tvg-logo="([^"]*)"/.exec(l),n=l.substring(l.lastIndexOf(',')+1).trim();
+      info={name:n||'بدون اسم',group:g&&g[1]?g[1]:'عام',logo:lg?lg[1]:''};
+    }else if(l[0]!=='#'&&/^(https?|rtmp):/i.test(l)){
+      out.push({name:info?info.name:l,group:info?info.group:'عام',logo:info?info.logo:'',url:l});info=null;
+    }
+  }
+  return out;
+}
+function setList(t){
+  var r=parseM3U(t);
+  if(!r.length){$('msg').textContent='لم أجد قنوات في هذه القائمة.';return}
+  chans=r;cat='all';saveList();render();$('dlg').close();
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function render(){
+  var tl=[['live','📺 مباشر'],['movie','🎬 أفلام'],['series','🎞 مسلسلات']];
+  $('tabs').innerHTML=tl.map(function(t){return '<button class="chip'+(t[0]===tab?' on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('');
+  var groups=['all','fav'],seen={};
+  chans.forEach(function(c){if((c.type||'live')===tab&&!seen[c.group]){seen[c.group]=1;groups.push(c.group)}});
+  $('chips').innerHTML=groups.map(function(g){
+    var lbl=g==='all'?'الكل':g==='fav'?'★ المفضلة':g;
+    return '<button class="chip'+(g===cat?' on':'')+'" data-g="'+esc(g)+'">'+esc(lbl)+'</button>';
+  }).join('');
+  var f=chans.filter(function(c){
+    if((c.type||'live')!==tab)return false;
+    if(cat==='fav'&&!favs[c.url])return false;
+    if(cat!=='all'&&cat!=='fav'&&c.group!==cat)return false;
+    return !query||c.name.toLowerCase().indexOf(query)>-1;
+  });
+  if(!chans.length){
+    $('list').innerHTML='<div class="empty">أهلاً بك في Zir iptv<br>اضغط «+ قائمة» وأضف رابط M3U أو ملفاً<br>من مصدر تملك حق استخدامه.</div>';return;
+  }
+  if(!f.length){$('list').innerHTML='<div class="empty">لا توجد نتائج.</div>';return}
+  $('list').innerHTML=f.slice(0,300).map(function(c){
+    var i=chans.indexOf(c);
+    var im=c.logo?'<img src="'+esc(c.logo)+'" alt="" onerror="this.outerHTML=\'<div class=ph>Z</div>\'">':'<div class="ph">Z</div>';
+    return '<div class="ch'+(cur===c.url?' cur':'')+'" data-i="'+i+'">'+im+'<div class="nm"><div>'+esc(c.name)+'</div><small>'+esc(c.group)+'</small></div><button class="fav'+(favs[c.url]?' on':'')+'" data-f="'+i+'">'+(favs[c.url]?'★':'☆')+'</button></div>';
+  }).join('');
+}
+function play(c){
+  cur=c.url;var v=$('v');$('player').className='on';$('nowname').textContent=c.name;$('err').style.display='none';
+  if(hls){hls.destroy();hls=null}
+  var isHls=/\.m3u8?(\?|$)/i.test(c.url)||true;
+  if(/\.m3u8/i.test(c.url)&&window.Hls&&Hls.isSupported()){
+    hls=new Hls();hls.loadSource(c.url);hls.attachMedia(v);
+    hls.on(Hls.Events.ERROR,function(e,d){if(d.fatal){showErr()}});
+  }else{v.src=c.url}
+  v.play().catch(function(){});
+  v.onerror=showErr;
+  render();window.scrollTo({top:0,behavior:'smooth'});
+}
+function showErr(){$('err').textContent='تعذّر تشغيل هذه القناة. قد يكون الرابط متوقفاً أو غير مدعوم في المتصفح.';$('err').style.display='block'}
+function xbase(){return xs.s+'/player_api.php?username='+encodeURIComponent(xs.u)+'&password='+encodeURIComponent(xs.p)}
+function xlogin(s,u,p){
+  s=s.replace(/\/+$/,'');if(!/^https?:/i.test(s))s='http://'+s;
+  xs={s:s,u:u,p:p};$('msg').textContent='جارٍ الدخول…';
+  fetch(xbase()).then(function(r){return r.json()}).then(function(d){
+    if(!d.user_info||+d.user_info.auth!==1)throw new Error('auth');
+    $('msg').textContent='جارٍ تحميل القنوات والأفلام والمسلسلات…';
+    var acts=['get_live_categories','get_live_streams','get_vod_categories','get_vod_streams','get_series_categories','get_series'];
+    return Promise.all(acts.map(function(a){return fetch(xbase()+'&action='+a).then(function(r){return r.json()}).catch(function(){return[]})}));
+  }).then(function(r){
+    function cm(a){var m={};(Array.isArray(a)?a:[]).forEach(function(c){m[c.category_id]=c.category_name});return m}
+    function ar(a){return Array.isArray(a)?a:[]}
+    var lc=cm(r[0]),vc=cm(r[2]),sc=cm(r[4]),out=[],pre=s+'/';
+    ar(r[1]).forEach(function(x){out.push({type:'live',name:x.name,group:lc[x.category_id]||'عام',logo:x.stream_icon||'',url:pre+'live/'+u+'/'+p+'/'+x.stream_id+'.m3u8'})});
+    ar(r[3]).forEach(function(x){out.push({type:'movie',name:x.name,group:vc[x.category_id]||'عام',logo:x.stream_icon||'',url:pre+'movie/'+u+'/'+p+'/'+x.stream_id+'.'+(x.container_extension||'mp4')})});
+    ar(r[5]).forEach(function(x){out.push({type:'series',name:x.name,group:sc[x.category_id]||'عام',logo:x.cover||'',url:'series:'+x.series_id,sid:x.series_id})});
+    if(!out.length)throw new Error('empty');
+    chans=out;cat='all';tab='live';
+    try{localStorage.setItem('zir-x',JSON.stringify(xs))}catch(e){}
+    render();$('dlg').close();
+  }).catch(function(e){
+    $('msg').textContent=e.message==='auth'?'بيانات الدخول غير صحيحة.':e.message==='empty'?'الحساب لا يحتوي على محتوى.':'تعذّر الاتصال بالسيرفر (قيود المتصفح). قد تحتاج تشغيل التطبيق كـ PWA أو APK.';
+  });
+}
+function openSeries(c){
+  $('eptitle').textContent=c.name;$('eplist').innerHTML='<div class="empty">جارٍ التحميل…</div>';$('epdlg').showModal();
+  fetch(xbase()+'&action=get_series_info&series_id='+encodeURIComponent(c.sid)).then(function(r){return r.json()}).then(function(d){
+    var h='',eps=d.episodes||{};
+    Object.keys(eps).forEach(function(sn){
+      h+='<div class="hd">الموسم '+esc(sn)+'</div>';
+      eps[sn].forEach(function(e){
+        var u=xs.s+'/series/'+xs.u+'/'+xs.p+'/'+e.id+'.'+(e.container_extension||'mp4');
+        h+='<div class="ch" data-u="'+esc(u)+'" data-n="'+esc(c.name+' - '+(e.title||e.episode_num))+'"><div class="nm"><div>'+esc(e.episode_num+'. '+(e.title||''))+'</div></div></div>';
+      });
+    });
+    $('eplist').innerHTML=h||'<div class="empty">لا توجد حلقات.</div>';
+  }).catch(function(){$('eplist').innerHTML='<div class="empty">تعذّر تحميل الحلقات.</div>'});
+}
+$('eplist').onclick=function(e){var el=e.target.closest('.ch');if(el){$('epdlg').close();play({name:el.getAttribute('data-n'),url:el.getAttribute('data-u')})}};
+$('epclose').onclick=function(){$('epdlg').close()};
+$('tabs').onclick=function(e){var t=e.target.getAttribute('data-t');if(t){tab=t;cat='all';render()}};
+$('xl').onclick=function(){var s=$('xs').value.trim(),u=$('xu').value.trim(),p=$('xp').value.trim();if(s&&u&&p)xlogin(s,u,p);else $('msg').textContent='املأ السيرفر واسم المستخدم وكلمة المرور.'};
+$('chips').onclick=function(e){var g=e.target.getAttribute('data-g');if(g!==null){cat=g;render()}};
+$('list').onclick=function(e){
+  var f=e.target.getAttribute('data-f');
+  if(f!==null){var c=chans[+f];if(favs[c.url])delete favs[c.url];else favs[c.url]=1;saveFavs();render();return}
+  var el=e.target.closest('.ch');if(el){var c2=chans[+el.getAttribute('data-i')];if(c2.type==='series')openSeries(c2);else play(c2)}
+};
+$('q').oninput=function(){query=this.value.trim().toLowerCase();render()};
+$('add').onclick=function(){$('msg').textContent='';$('dlg').showModal()};
+$('close').onclick=function(){$('dlg').close()};
+$('stop').onclick=function(){var v=$('v');v.pause();if(hls){hls.destroy();hls=null}v.removeAttribute('src');v.load();cur=null;$('player').className='';render()};
+$('parse').onclick=function(){setList($('paste').value)};
+$('file').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){setList(r.result)};r.readAsText(f)};
+$('load').onclick=function(){
+  var u=$('url').value.trim();if(!u)return;$('msg').textContent='جارٍ التحميل…';
+  fetch(u).then(function(r){return r.text()}).then(setList).catch(function(){$('msg').textContent='تعذّر تحميل الرابط (قيود المتصفح). جرّب رفع الملف أو لصق النص.'});
+};
+render();
+try{var sx=JSON.parse(localStorage.getItem('zir-x')||'null');if(sx&&sx.s)xlogin(sx.s,sx.u,sx.p)}catch(e){}
+</script>
+</body>
+</html>
